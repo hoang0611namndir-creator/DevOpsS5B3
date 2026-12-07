@@ -1,0 +1,30 @@
+# Standalone database stack (Session 4 style).
+# Runs on its own and OWNS the network "quickbite-net".
+# Start it FIRST:  cd quickbite-db && docker compose up -d
+services:
+  quickbite-db:
+    image: postgres:15-alpine
+    container_name: quickbite-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secret_password
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # creates 4 databases + 4 users (one per service) on first start
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - quickbite-net
+    restart: always
+
+volumes:
+  db-data:
+
+networks:
+  quickbite-net:
+    name: quickbite-net      # fixed name so other compose projects can join it
+    driver: bridge
